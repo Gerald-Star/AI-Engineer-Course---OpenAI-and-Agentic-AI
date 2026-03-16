@@ -426,3 +426,251 @@ Data aggregation reveals insights and patterns that are difficult to recognize b
 ## grouped aggregation lets you break down those same metrics by category. Instead of just knowing total revenue, you can see revenue per product type, per user segment, or per region.
 
 For your MySQL databases, this means you can analyze user patterns across different groups, generate segment-specific reports, and spot trends that would be invisible in overall totals. It's one of the most powerful techniques for turning raw data into actionable insights.
+
+SELECT DISTINCT category
+FROM orders;
+
+category
+0	Electronics
+1	Fashion
+2	Grocery
+
+
+----------
+
+SELECT COUNT(order_id)         AS order_count,
+       COUNT(DISTINCT user_id) AS user_count,
+       SUM(amount)             AS revenue,
+       AVG(amount)             AS avg_amount
+FROM orders;
+
+
+#### GROUP BY
+
+ to calculate the same metrics for each category, we simply make two changes:
+
+Include category in the SELECT clause
+Add GROUP BY category after the FROM clause
+The GROUP BY clause groups rows that share the same value in the specified column. It's placed after FROM.
+
+This produces a summary table with one row per category, each containing the calculated metrics for that specific group.
+
+
+SELECT category,
+       COUNT(order_id)         AS order_count,
+       COUNT(DISTINCT user_id) AS user_count,
+       SUM(amount)             AS revenue,
+       AVG(amount)             AS avg_amount
+FROM orders
+GROUP BY category;
+
+
+--
+two important points about the SELECT clause when using GROUP BY:
+
+Include both the grouping column and aggregate functions—this gives you the category labels alongside their metrics.
+
+Alias each aggregate with AS for clarity—this makes your results readable and professional.
+
+These practices ensure your summary tables are clear and easy to interpret.
+
+
+### Exercise your query correctly shows the four distinct ride types: Economy, Plus, Premium, and XL.
+
+
+SELECT  DISTINCT ride_type AS rides
+FROM trips;
+
+
+### Exercise Select the column and group them
+grouped aggregation
+
+SELECT ride_type, 
+SUM(fare) AS trip_fare,
+AVG(fare) AS average_fare,
+COUNT(trip_id) AS number_of_trips,
+FROM trips
+GROUP BY ride_type;
+
+-----------------------------------------------
+## Split-Apply-Combine
+
+Grouped aggregation works through a three-step process called Split-Apply-Combine. Let me walk you through each step.
+
+Step 1: Split
+
+The input data is broken down into groups based on unique values in the grouping column. Each group contains only rows with the same value in that column.
+
+In our e-commerce example, when we group by category, SQL splits the orders table into separate groups—one for Electronics, one for Fashion, one for Grocery, and one for Home & Garden.
+
+#### summary operations are performed on each group separately. The same operation can be applied to different columns, and different operations can be applied to the same column.
+
+
+#### This creates intermediate results for each group—each category gets its own set of calculated metrics based only on the rows in that group.
+
+
+Step 3: Combine
+
+Finally, results from each group are assembled into a single summary table. Each row represents one group from the splitting step, and each column represents one summary operation from the apply step.
+
+-----------------
+SELECT category,
+       COUNT(order_id)         AS order_count,
+       COUNT(DISTINCT user_id) AS user_count,
+       SUM(amount)             AS revenue,
+       AVG(amount)             AS avg_amount
+FROM orders
+GROUP BY category;
+
+---------------------
+
+SELECT amount,
+       COUNT(order_id)         AS order_count,
+       COUNT(DISTINCT user_id) AS user_count,
+       SUM(amount)             AS revenue,
+       AVG(amount)             AS avg_amount
+FROM orders
+GROUP BY amount;
+
+
+###### ORDER BY clause
+
+we can sort the results.
+
+We use the ORDER BY clause to sort query results by a specified column. When sorting grouped data, place ORDER BY after GROUP BY. You can sort by the grouping column or by any calculated metric.
+
+Here, we're sorting by revenue to see categories ordered from lowest to highest revenue.
+
+
+SELECT category,
+       COUNT(order_id)         AS order_count,
+       COUNT(DISTINCT user_id) AS user_count,
+       SUM(amount)             AS revenue,
+       AVG(amount)             AS avg_amount
+FROM orders
+GROUP BY category
+ORDER BY revenue;
+
+
+##### To see the highest revenue category first, we need to sort in descending order (highest to lowest).
+
+Simply add DESC after the column name in the ORDER BY clause.
+
+
+SELECT category,
+       COUNT(order_id)         AS order_count,
+       COUNT(DISTINCT user_id) AS user_count,
+       SUM(amount)             AS revenue,
+       AVG(amount)             AS avg_amount
+FROM orders
+GROUP BY category
+ORDER BY revenue DESC;
+
+
+------------------------------
+
+
+There are two key reasons to sort:
+
+Answering top/bottom questions: Many business questions require identifying highest or lowest values—like finding the top revenue category or least active segment.
+
+Easier visual inspection: Sorting makes patterns much clearer, especially with larger datasets.
+
+For your MySQL databases, this means quickly spotting top-performing users, most-used features, or problem areas that need attention—turning raw query results into actionable insights at a glance.
+
+
+### Exercise Which ride type is most popular (has the most trips)?
+
+Extend the query to sort by the number of trips so that the most popular ride type appears first.
+
+
+SELECT ride_type,
+       SUM(fare)      AS revenue,
+       AVG(fare)      AS avg_fare,
+       COUNT(trip_id) AS trip_count
+FROM trips
+GROUP BY ride_type
+ORDER BY ride_type;
+
+
+
+#### Exercise Each ride is booked by a rider (the customer taking the ride). In our data, each rider is identified by a rider_id.
+
+How many unique riders used each ride type? Write a new query to calculate the number of unique riders per ride type, displaying the ride type with fewest unique riders first.
+
+
+SELECT ride_type,
+COUNT(DISTINCT rider_id) AS unique_riders,
+FROM trips
+GROUP BY ride_type
+ORDER BY unique_riders ASC;
+
+
+--------
+
+#### SQL requires clauses to be written in a specific order. When writing queries with grouping and sorting, the clauses must follow this sequence:
+
+### SELECT → FROM → GROUP BY → ORDER BY
+
+Grouped Aggregation
+
+Grouped aggregation calculates summary statistics for each distinct value in a grouping column, producing a summary table.
+Individual summary values tell us about the overall dataset, but grouped aggregation reveals patterns and variations across categories.
+The summary table has one row per group and one column per metric.
+
+
+Design Framework
+
+To design an effective grouped aggregation, answer three questions:
+By which column do we group? The grouping column determines how rows are split into groups.
+Which column(s) do we summarize? The input columns on which metrics are calculated.
+Which summary operation(s) do we apply? Common operations include count, sum, mean, and unique count.
+Thinking through your query before writing code is one of the most effective habits of successful data analysts.
+
+
+### Split-Apply-Combine
+
+Grouped aggregation works through a three-step process:
+Split: Data is divided into groups based on unique values in the grouping column.
+Apply: Summary operations are performed on each group separately.
+
+
+### Uniqueness
+
+SELECT DISTINCT returns the unique values in a column.
+SELECT DISTINCT column_name
+FROM table_name;
+Copy
+Before grouping, use SELECT DISTINCT to explore what groups exist in your data. This reveals unexpected categories and helps you anticipate issues before aggregation.
+
+
+#### GROUP BY
+
+The GROUP BY clause, placed after FROM, groups rows by a specified column.
+SELECT grouping_column,
+       COUNT(column_1) AS total_count,
+       SUM(column_2)   AS total_amount
+FROM table_name
+GROUP BY grouping_column;
+Copy
+The SELECT clause should include the grouping column and aggregate functions applied to other columns.
+Alias each aggregate expression with AS for clarity.
+
+
+Sorting
+
+The ORDER BY clause sorts results by a specified column.
+By default, sorting is ascending (lowest to highest). Add DESC for descending order.
+SELECT grouping_column,
+       SUM(amount) AS total
+FROM table_name
+GROUP BY grouping_column
+ORDER BY total DESC;
+
+
+
+### SQL Clause Order
+
+SQL requires clauses to be written in a specific order: SELECT → FROM → GROUP BY → ORDER BY.
+This is a syntax convention designed for readability.
+Placing clauses out of order produces a syntax error.
